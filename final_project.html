@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Namaste — Tasks (Alarm fixed)</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root{
+      --bg:#0b0d12; --bg-grad-1:#0b0d12; --bg-grad-2:#0f1320;
+      --card:#121725; --muted:#9aa3b2; --text:#eaf0fb;
+      --accent:#2563eb; --accent-2:#4f46e5; --danger:#f87171;
+      --ring:#1e2940; --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:16px; --success:#22c55e; --warn:#f59e0b;
+      --btn-bg: color-mix(in oklab, var(--card) 92%, #000 8%);
+    }
+    [data-theme="light"]{
+      --bg:#f6f7fb; --bg-grad-1:#f6f7fb; --bg-grad-2:#eaf0ff;
+      --card:#ffffff; --muted:#475569; --text:#0b1220;
+      --ring:#d6e0ff; --shadow:0 8px 24px rgba(0,0,0,.08);
+      --btn-bg:#ffffff;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font:15.5px/1.55 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 700px at 10% -10%, color-mix(in oklab, var(--accent) 18%, transparent 82%), transparent 60%),
+        radial-gradient(900px 600px at 110% 0%, color-mix(in oklab, var(--accent-2) 22%, transparent 78%), transparent 50%),
+        linear-gradient(180deg, var(--bg-grad-1), var(--bg-grad-2));
+      color:var(--text);
+      display:grid; place-items:center; padding:32px 18px;
+    }
+
+    .app{ width:min(980px,100%); }
+    header{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; margin-bottom:12px; }
+    .title{ font-size:clamp(24px,3.4vw,36px); font-weight:900; letter-spacing:.3px;
+      background:linear-gradient(90deg, color-mix(in oklab,var(--text) 88%, #fff 12%), #b8cdfb);
+      -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:0 1px 0 rgba(255,255,255,.05);
+    }
+    .clock{ justify-self:center; font-variant-numeric:tabular-nums; font-weight:800; padding:8px 14px; border-radius:12px; border:1px solid var(--ring);
+      background:linear-gradient(180deg, color-mix(in oklab, var(--card) 88%, #000 12%), color-mix(in oklab, var(--card) 82%, #000 18%));
+      box-shadow:var(--shadow); letter-spacing:.6px; min-width:150px; text-align:center;
+    }
+
+    .toolbar{ justify-self:end; display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+    .sr{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+    .badge{ display:inline-flex; align-items:center; gap:6px;
+      background:color-mix(in oklab,var(--accent) 12%, transparent 88%);
+      border:1px solid color-mix(in oklab,var(--accent) 35%, transparent 65%);
+      color:color-mix(in oklab,var(--text) 90%, #cfe0ff 10%); font-weight:700; border-radius:999px; padding:6px 10px; box-shadow:var(--shadow);
+    }
+    .search, .filter, .stats{ background:var(--btn-bg); border:1px solid var(--ring); border-radius:999px; padding:6px 10px; display:flex; align-items:center; gap:8px; box-shadow:var(--shadow); }
+    .search input{ background:transparent; border:0; outline:none; color:var(--text); min-width:160px; width:22ch; }
+
+    .filter{ gap:6px; }
+    .filter button{ all:unset; color:var(--muted); padding:6px 10px; border-radius:999px; cursor:pointer; font-weight:700; }
+    .filter button[aria-pressed="true"]{ color:#061229; background:linear-gradient(135deg,#5da1ff,#7f72ff); border:1px solid rgba(255,255,255,.25); }
+    .filter .clearCompleted{ margin-left:6px; background:#291616; color:#fecaca; border:1px solid #7f1d1d; padding:6px 10px; border-radius:999px; cursor:pointer; font-weight:800; display:none; }
+
+    .stats{ color:var(--muted); font-weight:700; }
+
+    .theme-btn{ all:unset; display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; border:1px solid var(--ring); background:var(--btn-bg); box-shadow:var(--shadow); cursor:pointer; position:relative; overflow:hidden; border-radius:12px;}
+    .theme-icon{ width:22px; height:22px; transition: transform .45s ease, opacity .3s ease, rotate .45s ease; }
+    .sun{ rotate:0deg; opacity:1; }
+    .moon{ position:absolute; opacity:0; transform:scale(.6) rotate(-45deg); }
+    [data-theme="light"] .sun{ opacity:1; transform:scale(1) rotate(0deg); }
+    [data-theme="light"] .moon{ opacity:0; }
+    [data-theme="dark"] .sun{ opacity:0; transform:scale(.6) rotate(45deg); }
+    [data-theme="dark"] .moon{ opacity:1; transform:scale(1) rotate(0deg); }
+
+    .sunrise{ position:relative; overflow:hidden; margin:8px 0 16px; height:150px; border-radius:18px; border:1px solid var(--ring); box-shadow:var(--shadow);
+      background:linear-gradient(180deg,#fdde7e 0%, #f7a351 45%, #3b82f6 90%, #121725 100%); display:flex; align-items:center; justify-content:center; isolation:isolate;
+    }
+    .sunrise::before{ content:""; position:absolute; left:50%; bottom:-40px; transform:translateX(-50%); width:260px; height:260px; border-radius:50%;
+      background:radial-gradient(circle at 50% 50%, rgba(255,248,200,.95) 0%, rgba(255,223,120,.8) 35%, rgba(255,166,58,.3) 60%, rgba(255,140,0,0) 70%);
+      filter:blur(2px); animation:sun-rise 5.5s ease-in-out 1 both;
+    }
+    .sunrise::after{ content:""; position:absolute; inset:0; background:radial-gradient(800px 120px at 50% 0%, rgba(255,255,255,.12), transparent 60%); opacity:.6; animation:sky-shift 6s ease-in-out 1 both; }
+    .sunrise .quote{ position:relative; z-index:1; padding:0 16px; text-align:center; font-weight:800; color:#0b1220; text-shadow:0 1px 0 rgba(255,255,255,.6), 0 6px 30px rgba(0,0,0,.25);
+      background:rgba(255,255,255,.3); border:1px solid rgba(255,255,255,.35); border-radius:999px; backdrop-filter:blur(6px); line-height:1; height:40px; display:flex; align-items:center;
+    }
+    @keyframes sun-rise{ 0%{transform:translate(-50%,40px) scale(.92); opacity:.85} 60%{transform:translate(-50%,-15px) scale(1); opacity:1} 100%{transform:translate(-50%,-10px) scale(1); opacity:1} }
+    @keyframes sky-shift{ 0%{opacity:.0} 30%{opacity:.6} 100%{opacity:.25} }
+
+    .composer{ background:linear-gradient(180deg, color-mix(in oklab, var(--card) 95%, #000 5%), color-mix(in oklab, var(--card) 85%, #000 15%));
+      border:1px solid var(--ring); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow);
+      display:grid; grid-template-columns:1fr auto auto auto auto auto; gap:10px; align-items:center; margin:14px 0 12px;
+    }
+    .input,.select,.btn{ background:var(--btn-bg); border:1px solid var(--ring); color:var(--text); padding:12px 12px; border-radius:12px; font-weight:600; }
+    .input::placeholder{ color:#7f8aa3; }
+    .select{ cursor:pointer; }
+    .btn.primary{ border:0; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#0b1220; font-weight:900; padding:12px 16px; border-radius:12px; cursor:pointer; box-shadow:var(--shadow); }
+
+    .list{ display:grid; gap:10px; transition: all .32s ease; }
+    .empty{ color:var(--muted); text-align:center; padding:28px; border:1px dashed var(--ring); border-radius:var(--radius); }
+
+    .item{ background:linear-gradient(180deg, color-mix(in oklab, var(--card) 95%, #000 5%), color-mix(in oklab, var(--card) 85%, #000 15%));
+      border:1px solid var(--ring); border-radius:var(--radius); padding:12px; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; box-shadow:var(--shadow);
+      transition:transform .25s ease, filter .25s ease, opacity .25s ease;
+    }
+    .item.enter { transform: translateY(-6px) scale(.99); opacity:0; animation: enterItem .28s forwards; }
+    .item.removing{ opacity:0; filter:blur(4px); transform:scale(.96); transition: opacity .28s, transform .28s; }
+    @keyframes enterItem { from { transform: translateY(-8px) scale(.995); opacity:0 } to { transform: translateY(0) scale(1); opacity:1 } }
+
+    .drag{ cursor:grab; user-select:none; padding:6px 8px; border-radius:10px; border:1px dashed var(--ring); color:#9bb7ff; }
+    .item.dragging{ opacity:.6; }
+    .item.done{ opacity:.8; filter:saturate(.85); }
+
+    .item label{ display:flex; align-items:start; gap:10px; }
+    .item input[type="checkbox"]{ width:20px; height:20px; accent-color:var(--accent); }
+
+    .text{ font-weight:700; }
+    .meta{ color:var(--muted); font-size:12px; }
+    .overdue{ color:var(--danger); font-weight:800; }
+
+    .actions{ display:flex; gap:8px; }
+    .btn{ cursor:pointer; }
+    .btn.edit{ background:#152034; color:#d1d5db; border:1px solid #25314d; }
+    .btn.delete{ background:#2b1d1d; color:#fecaca; border:1px solid #7f1d1d; }
+
+    .welcome{ display:flex; align-items:center; justify-content:center; padding:32px; margin:12px 0 18px; }
+    .welcome-card{ text-align:center; background:linear-gradient(180deg, color-mix(in oklab, var(--card) 95%, #000 5%), color-mix(in oklab, var(--card) 85%, #000 15%)); border:1px solid var(--ring); border-radius:18px; padding:28px 22px; box-shadow:var(--shadow); max-width:620px; width:100%; }
+    .welcome-card h2{ margin:0 0 6px 0; font-size:clamp(22px,3vw,28px); font-weight:900; letter-spacing:.2px; background:linear-gradient(90deg, color-mix(in oklab, var(--text) 88%, #fff 12%), #bfd1ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .welcome-card p{ margin:0; color:color-mix(in oklab, var(--text) 70%, #c9d6f2 30%); }
+
+    .alarmbar,.confirmbar{ position:fixed; left:50%; transform:translateX(-50%); z-index:50; background:var(--btn-bg); color:var(--text); border:1px solid var(--ring); border-radius:14px; padding:12px 14px; box-shadow:var(--shadow); display:none; gap:12px; align-items:center; }
+    .alarmbar{ bottom:24px; } .confirmbar{ bottom:84px; }
+    .alarmbar.show,.confirmbar.show{ display:flex; }
+    .alarmbar .label{ font-weight:900; }
+    .alarmbar .stop{ background:#7f1d1d; color:#fecaca; border:1px solid #7c2d12; padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:800; }
+    .alarmbar .snooze{ background:#1e293b; color:#dbeafe; border:1px solid #2b3a55; padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:800; }
+
+    .confirmbar .btn{ padding:8px 12px; border-radius:10px; font-weight:800; cursor:pointer; }
+    .confirmbar .yes{ background:#1f3d2a; color:#c0f2cf; border:1px solid #275a3b; }
+    .confirmbar .no{ background:#1e293b; color:#dbeafe; border:1px solid #2b3a55; }
+
+    .topconfirm{ position:fixed; top:-140px; left:50%; transform:translateX(-50%); z-index:60; background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:12px; padding:12px 14px; box-shadow:var(--shadow); display:flex; align-items:center; gap:12px; transition:top .28s ease; }
+    .topconfirm.show{ top:18px; }
+    .topconfirm .btn{ padding:8px 12px; border-radius:10px; font-weight:800; cursor:pointer; }
+    .topconfirm .delete{ background:#1f2937; color:#f1f5f9; border:1px solid #374151; }
+    .topconfirm .cancel{ background:#111827; color:#cbd5e1; border:1px solid #1f2937; }
+
+    .toast{ position:fixed; right:18px; top:18px; z-index:70; background:var(--btn-bg); color:#d1fae5; border:1px solid #1e3a2a; border-radius:12px; padding:10px 14px; box-shadow:var(--shadow); display:none; animation:toast-in .25s ease-out both; }
+    .toast .action{ margin-left:10px; background:#1e293b; color:#dbeafe; border:1px solid #2b3a55; padding:4px 8px; border-radius:8px; cursor:pointer; font-weight:800; }
+    @keyframes toast-in{ from{opacity:0; transform:translateY(-8px)} to{opacity:1; transform:translateY(0)} }
+
+    .mic-btn{
+      all:unset; display:inline-flex; align-items:center; justify-content:center;
+      width:32px; height:32px; border-radius:10px; background:var(--btn-bg); border:1px solid var(--ring);
+      box-shadow:var(--shadow); cursor:pointer; font-size:16px; line-height:1; user-select:none;
+    }
+    .mic-btn.listening{ animation: mic-pulse 1.6s infinite; }
+    @keyframes mic-pulse{ 0%{box-shadow:0 0 0 0 rgba(37,99,235,.55)} 70%{box-shadow:0 0 0 10px rgba(37,99,235,0)} 100%{box-shadow:0 0 0 0 rgba(37,99,235,0)} }
+  </style>
+</head>
+<body>
+  <main class="app" aria-labelledby="appTitle">
+    <header>
+      <h1 class="title" id="appTitle">Namaste 🙏</h1>
+      <div class="clock" id="clock" aria-live="polite" title="Local time">--:--:--</div>
+      <div class="toolbar" role="toolbar" aria-label="Todo tools">
+        <button id="themeBtn" class="theme-btn" title="Toggle theme" aria-label="Toggle theme">
+          <svg class="theme-icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg class="theme-icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <div class="search" role="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/></svg>
+          <label class="sr" for="q">Search</label>
+          <input id="q" class="input" type="text" placeholder="Search tasks…" autocomplete="off" />
+        </div>
+        <div class="filter" role="group" aria-label="Filter tasks">
+          <button data-filter="all" aria-pressed="true">All</button>
+          <button data-filter="active" aria-pressed="false">Active</button>
+          <button data-filter="completed" aria-pressed="false">Completed</button>
+          <button id="clearCompleted" class="clearCompleted" title="Remove all completed tasks">Clear completed</button>
+        </div>
+        <div class="stats badge" aria-live="polite">
+          <span id="count">0</span> items • <span id="remaining">0</span> left
+        </div>
+      </div>
+    </header>
+
+    <section class="sunrise" aria-hidden="true">
+      <div class="quote">“Small steps every day create big results.”</div>
+    </section>
+
+    <section class="composer" aria-label="Add a new task">
+      <input id="newTask" class="input" type="text" placeholder="What needs to be done?" maxlength="140" />
+      <input id="due" class="input" type="date" />
+      <input id="time" class="input" type="text" inputmode="numeric" placeholder="hh:mm" aria-label="Time (hh:mm)" />
+      <select id="ampm" class="select" aria-label="AM/PM"><option>AM</option><option>PM</option></select>
+      <button id="add" class="btn primary">Add</button>
+      <button id="mic" class="mic-btn" title="Speak to Jarvis" aria-label="Speak to Jarvis">🎤</button>
+    </section>
+
+    <section id="welcome" class="welcome" aria-live="polite">
+      <div class="welcome-card">
+        <h2>Namaste 🙏</h2>
+        <p>Let’s make today productive. Start by adding your first task.</p>
+      </div>
+    </section>
+
+    <section id="list" class="list" aria-live="polite" hidden></section>
+  </main>
+
+  <div id="alarmbar" class="alarmbar" role="alert" aria-live="assertive">
+    <span class="label">🔔 Alarm</span>
+    <span id="alarmText">Time’s up!</span>
+    <button id="snooze" class="snooze">Snooze +5m</button>
+    <button id="stopAlarm" class="stop">Dismiss</button>
+  </div>
+
+  <div id="confirmbar" class="confirmbar" role="dialog" aria-live="polite" aria-label="Confirm clear task">
+    <span id="confirmText">Clear this task?</span>
+    <button id="confirmYes" class="btn yes">Clear Task</button>
+    <button id="confirmNo" class="btn no">Keep Task</button>
+  </div>
+
+  <div id="topconfirm" class="topconfirm" role="alertdialog" aria-live="polite" aria-label="Delete confirmation">
+    <span id="topConfirmText">Do you want to delete this task?</span>
+    <button id="topDelete" class="btn delete">Delete</button>
+    <button id="topCancel" class="btn cancel">Cancel</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <template id="itemTemplate">
+    <div class="item" draggable="true">
+      <div class="drag" title="Drag to reorder" aria-hidden="true">≡</div>
+      <label>
+        <input type="checkbox" />
+        <div>
+          <div class="text" contenteditable="false"></div>
+          <div class="meta"></div>
+        </div>
+      </label>
+      <div class="actions">
+        <button class="btn edit">Edit</button>
+        <button class="btn delete">Delete</button>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+
+    const state = { items: [], filter:'all', query:'', showList:false, ringing:false, ringingFor:null, ringingId:null, pendingClearId:null };
+    const STORAGE_KEY = 'namaste_tasks_final_v3';
+    const THEME_KEY = 'namaste_theme_v1';
+
+    let undoTimer = null;
+    let lastDeleted = null;
+
+    function applyTheme(theme){ document.documentElement.setAttribute('data-theme', theme); localStorage.setItem(THEME_KEY, theme); }
+    function initTheme(){ const saved = localStorage.getItem(THEME_KEY) || 'dark'; applyTheme(saved); }
+
+    // Normalize loaded items (ensure numeric alarmAt etc.)
+    function normalizeLoadedItems(items) {
+      return items.map(it => {
+        return {
+          id: it.id,
+          text: it.text,
+          done: !!it.done,
+          created: Number(it.created) || Date.now(),
+          due: it.due || null,
+          time12: it.time12 || null,
+          ampm: it.ampm || 'AM',
+          alarmAt: it.alarmAt ? Number(it.alarmAt) : null,
+          alerted: !!it.alerted
+        };
+      });
+    }
+
+    function load(){
+      try{
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        state.items = Array.isArray(saved.items) ? normalizeLoadedItems(saved.items) : [];
+        state.filter = saved.filter || 'all';
+        state.query = saved.query || '';
+        state.showList = (typeof saved.showList === 'boolean') ? saved.showList : (state.items.length > 0);
+      }
+      catch(e){ console.warn('Failed to load state', e); }
+      render();
+    }
+    function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify({ items:state.items, filter:state.filter, query:state.query, showList:state.showList })); }
+
+    const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+
+    const splitYmd = (dateStr) => { const [y,m,d] = (dateStr||'').split('-').map(Number); return { y: y||0, m: (m||1)-1, d: d||1 }; };
+    const makeLocalDate = (dateStr, hour=0, minute=0, second=0, ms=0) => { if(!dateStr) return new Date(NaN); const {y,m,d}=splitYmd(dateStr); return new Date(y,m,d,hour,minute,second,ms); };
+    const todayStr = () => { const t = new Date(); const y=t.getFullYear(); const m=String(t.getMonth()+1).padStart(2,'0'); const d=String(t.getDate()).padStart(2,'0'); return `${y}-${m}-${d}`; };
+
+    const listEl=$('#list'), qEl=$('#q'), countEl=$('#count'), remainingEl=$('#remaining'), clockEl=$('#clock'), welcomeEl=$('#welcome'), clearCompletedBtn=$('#clearCompleted');
+
+    $('#themeBtn')?.addEventListener('click', ()=>{ const cur=document.documentElement.getAttribute('data-theme'); const next = cur==='light' ? 'dark' : 'light'; applyTheme(next); });
+
+    $('#add').addEventListener('click', addFromComposer);
+    $('#newTask').addEventListener('keydown', e=>{ if(e.key==='Enter') addFromComposer(); });
+    $('#due').addEventListener('keydown', e=>{ if(e.key==='Enter') addFromComposer(); });
+    $('#time').addEventListener('keydown', e=>{ if(e.key==='Enter') addFromComposer(); });
+
+    $$('.filter button[data-filter]').forEach(btn=> btn.addEventListener('click', ()=>{ state.filter = btn.dataset.filter; state.showList = true; $$('.filter button[data-filter]').forEach(b=> b.setAttribute('aria-pressed', String(b===btn))); render(); save(); }));
+
+    clearCompletedBtn.addEventListener('click', ()=>{ const hadCompleted = state.items.some(i=> i.done); if(!hadCompleted) return; const ids = state.items.filter(i=>i.done).map(i=> i.id); ids.forEach(id=> smoothDeleteById(id)); });
+
+    qEl.addEventListener('input', ()=>{ state.query = qEl.value.trim().toLowerCase(); if(state.query) state.showList = true; render(); });
+
+    function addFromComposer(){
+      const text = $('#newTask').value.trim();
+      const due = $('#due').value || null;
+      const timeRaw = $('#time').value || '';
+      let ampm = ($('#ampm').value || 'AM').toUpperCase();
+      if(!text) return;
+
+      const timeParsed = parseTimeFlexible(timeRaw, ampm);
+      let time12 = null, alarmAt = null;
+      if(timeParsed){ time12 = timeParsed.t12; ampm = timeParsed.ap; }
+      if(due && time12){
+        const at = dateFromDateAndTime12(due, time12, ampm);
+        if(!isNaN(at.getTime())) alarmAt = at.getTime();
+      }
+
+      const newItem = {
+        id: uid(), text, done:false, created: Date.now(),
+        due, time12, ampm, alarmAt: alarmAt || null, alerted:false
+      };
+
+      // animation class added when rendering
+      state.items.push(newItem);
+
+      $('#newTask').value = '';
+      $('#due').value = '';
+      $('#time').value = '';
+      $('#ampm').value = 'AM';
+
+      state.showList = true;
+      state.filter = 'all';
+      render();
+      save();
+      $('#newTask').focus();
+    }
+
+    function render(){
+      const total = state.items.length;
+      const remaining = state.items.filter(i=>!i.done).length;
+      countEl.textContent = String(total);
+      remainingEl.textContent = String(remaining);
+
+      $$('.filter button[data-filter]').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter)); });
+
+      const hasCompleted = state.items.some(i => i.done);
+      clearCompletedBtn.style.display = hasCompleted ? 'inline-flex' : 'none';
+
+      // Welcome shows only when there are no items
+      const shouldShowWelcome = (state.items.length === 0);
+      welcomeEl.hidden = !shouldShowWelcome;
+
+      // Show list if there are any tasks OR user has toggled to view list
+      listEl.hidden = (state.items.length === 0) && !state.showList;
+      if(!listEl.hidden) renderList();
+
+      if (!state.pendingClearId) hideConfirm();
+    }
+
+    function filteredItems(){
+      let items=[...state.items];
+      if(state.filter==='active') items=items.filter(i=>!i.done);
+      if(state.filter==='completed') items=items.filter(i=>i.done);
+      if(state.query) items=items.filter(i=> i.text.toLowerCase().includes(state.query));
+      return items;
+    }
+
+    function renderList(){
+      // clear, then append; add enter animation
+      listEl.innerHTML='';
+      const items = filteredItems();
+      if(items.length===0){
+        listEl.innerHTML = `<div class="empty">No tasks here. Add one above ✍</div>`;
+        return;
+      }
+      const tpl = $('#itemTemplate');
+      items.forEach(item=>{
+        const node = tpl.content.firstElementChild.cloneNode(true);
+        node.dataset.id = item.id;
+        node.classList.toggle('done', item.done);
+        node.classList.add('enter');
+
+        node.addEventListener('dragstart', e=>{
+          node.classList.add('dragging');
+          e.dataTransfer.setData('text/plain', item.id);
+        });
+        node.addEventListener('dragend', ()=> node.classList.remove('dragging'));
+
+        const cb = node.querySelector('input[type="checkbox"]');
+        cb.checked = item.done;
+        cb.addEventListener('change', ()=>{
+          item.done = cb.checked;
+          if(item.done){ showToast('Good job! Task completed 🎉'); }
+          render();
+          save();
+        });
+
+        const textEl = node.querySelector('.text');
+        const metaEl = node.querySelector('.meta');
+        textEl.textContent = item.text;
+        metaEl.innerHTML = metaFor(item);
+
+        const delBtn = node.querySelector('.actions .delete');
+        delBtn.addEventListener('click', (e)=>{
+          e.preventDefault();
+          e.stopPropagation();
+          smoothDelete(item, node);
+        });
+
+        const editBtn = node.querySelector('.actions .edit');
+        editBtn.addEventListener('click', (e)=>{
+          e.preventDefault();
+          e.stopPropagation();
+          toggleEdit(textEl, editBtn, item);
+        });
+        textEl.addEventListener('dblclick', ()=> toggleEdit(textEl, editBtn, item));
+
+        listEl.appendChild(node);
+      });
+    }
+
+    function metaFor(item){
+      const created = new Date(item.created).toLocaleDateString(undefined, { month:'short', day:'numeric' });
+      let dueStr = '';
+
+      if(item.due){
+        const d = makeLocalDate(item.due);
+        const today = makeLocalDate(todayStr());
+        const diffDays = Math.ceil((d - today)/86400000);
+        const overdue = diffDays < 0 && !item.done;
+
+        const label = overdue
+          ? `${Math.abs(diffDays)} day(s) overdue`
+          : (diffDays===0 ? 'due today' : `due in ${diffDays} day(s)`);
+
+        dueStr = `<span class="${overdue? 'overdue':''}" title="Due ${d.toDateString()}">• ${label}</span>`;
+      }
+
+      let timeStr = item.time12 ? ` • 🕒 ${toDisplay12(item.time12, item.ampm || 'AM')}` : '';
+
+      return `<span>added ${created}</span> ${dueStr}${timeStr}`;
+    }
+
+    function toggleEdit(textEl, btn, item){
+      const editing = textEl.isContentEditable;
+      if(!editing){
+        textEl.contentEditable = 'true';
+        textEl.focus();
+        placeCaretAtEnd(textEl);
+        btn.textContent = 'Save';
+      }
+      else {
+        textEl.contentEditable = 'false';
+        const v = textEl.textContent.trim();
+        if(v) item.text = v;
+        else textEl.textContent = item.text;
+        btn.textContent = 'Edit';
+        render();
+        save();
+      }
+    }
+    function placeCaretAtEnd(el){
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      const sel=window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    function smoothDelete(item, node){
+      if(!item){
+        const id=node?.dataset?.id;
+        item = state.items.find(x=>x.id===id);
+      }
+      if(!item) return;
+
+      lastDeleted = {
+        item: { ...item },
+        index: state.items.findIndex(x=>x.id===item.id)
+      };
+
+      if(node){
+        node.classList.add('removing');
+        setTimeout(()=> finalizeDelete(item.id), 320);
+      }
+      else finalizeDelete(item.id);
+
+      showUndoToast();
+    }
+    function smoothDeleteById(id){
+      const node = document.querySelector(`.item[data-id="${id}"]`);
+      const item = state.items.find(x=>x.id===id);
+      smoothDelete(item, node);
+    }
+    function finalizeDelete(id){
+      state.items = state.items.filter(i=> i.id !== id);
+      save();
+      render();
+    }
+
+    function showUndoToast(){
+      const toast = $('#toast');
+      toast.innerHTML = 'Task deleted. <button id="undoBtn" class="action">Undo</button>';
+      toast.style.display = 'block';
+
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(()=>{
+        toast.style.display='none';
+        lastDeleted=null;
+      }, 5000);
+
+      const btn = document.querySelector('#undoBtn');
+      if(btn){
+        btn.onclick = ()=>{
+          if(!lastDeleted) return;
+          const {item,index} = lastDeleted;
+          const idx = Math.min(index, state.items.length);
+          state.items.splice(idx,0,item);
+          save();
+          render();
+          lastDeleted=null;
+          toast.style.display='none';
+          clearTimeout(undoTimer);
+        };
+      }
+    }
+
+    listEl.addEventListener('dragover', e=>{
+      e.preventDefault();
+      const dragging=$('.item.dragging');
+      const after=getDragAfterElement(listEl, e.clientY);
+      if(!dragging) return;
+      if(after==null) listEl.appendChild(dragging);
+      else listEl.insertBefore(dragging, after);
+    });
+    listEl.addEventListener('drop', ()=>{
+      const ids=$$('.item').map(el=> el.dataset.id);
+      const map=new Map(state.items.map(it=>[it.id,it]));
+      const filtered=filteredItems();
+      const set=new Set(filtered.map(i=> i.id));
+      const newOrder=[];
+      ids.forEach(id=>{ if(set.has(id)) newOrder.push(map.get(id)); });
+      state.items.forEach(it=>{ if(!set.has(it.id)) newOrder.push(it); });
+      state.items=newOrder;
+      save();
+    });
+    function getDragAfterElement(container, y){
+      const els=[...container.querySelectorAll('.item:not(.dragging)')];
+      return els.reduce((closest,child)=>{
+        const box=child.getBoundingClientRect();
+        const offset=y - box.top - box.height/2;
+        if(offset<0 && offset>closest.offset){
+          return {offset, element:child};
+        }
+        else return closest;
+      }, {offset:Number.NEGATIVE_INFINITY}).element;
+    }
+
+    // Audio / alarm helpers
+    let audio = { ctx:null, gain:null, timer:null };
+    function ensureAudio(){
+      if(!audio.ctx){
+        audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        audio.gain = audio.ctx.createGain();
+        audio.gain.gain.value = 0.0001;
+        audio.gain.connect(audio.ctx.destination);
+      }
+    }
+
+    // Try to resume AudioContext on first user interaction (some browsers require it)
+    document.addEventListener('pointerdown', () => {
+      if(audio.ctx && audio.ctx.state === 'suspended') {
+        audio.ctx.resume().catch(()=>{});
+      }
+    }, { once: false });
+
+    function playChime(){
+      ensureAudio();
+      try {
+        const ctx=audio.ctx, master=audio.gain, now=ctx.currentTime;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setTargetAtTime(0.35, now, 0.05);
+
+        const notes=[523.25,659.25,783.99], dur=0.22;
+
+        notes.forEach((freq,i)=>{
+          const start=now+i*0.25;
+
+          const o=ctx.createOscillator(), g=ctx.createGain();
+          o.type='sine'; o.frequency.value=freq;
+          o.connect(g).connect(master);
+          g.gain.setValueAtTime(0.0001,start);
+          g.gain.linearRampToValueAtTime(0.5,start+0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+          o.start(start); o.stop(start+dur+0.05);
+
+          const o2=ctx.createOscillator(), g2=ctx.createGain();
+          o2.type='triangle'; o2.frequency.value=freq*2;
+          o2.connect(g2).connect(master);
+          g2.gain.setValueAtTime(0.0001,start);
+          g2.gain.linearRampToValueAtTime(0.25,start+0.02);
+          g2.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+          o2.start(start); o2.stop(start+dur+0.05);
+        });
+      } catch(e) {
+        console.warn('playChime error', e);
+      }
+    }
+
+    function startAlarm(message, sourceId){
+      if(state.ringing) return;
+      ensureAudio();
+      state.ringing=true;
+      state.ringingFor=message||'Time’s up!';
+      state.ringingId=sourceId||null;
+      save();
+
+      // play immediately and then loop
+      playChime();
+      audio.timer=setInterval(playChime,2000);
+
+      $('#alarmText').textContent=state.ringingFor;
+      $('#alarmbar').classList.add('show');
+
+      if('vibrate' in navigator){ navigator.vibrate([150,100,150]); }
+      // ensure click can resume audio if suspended
+      if(audio.ctx && audio.ctx.state==='suspended'){
+        document.body.addEventListener('click', ()=> audio.ctx.resume(), { once:true });
+      }
+    }
+    function stopAlarmUIOnly(){
+      if(audio.timer){ clearInterval(audio.timer); audio.timer=null; }
+      if(audio.gain && audio.ctx){
+        const now=audio.ctx.currentTime;
+        audio.gain.gain.cancelScheduledValues(now);
+        audio.gain.gain.setTargetAtTime(0.00001, now, 0.1);
+      }
+      $('#alarmbar').classList.remove('show');
+    }
+    function stopAlarm(){
+      stopAlarmUIOnly();
+      if(state.ringingId){
+        state.pendingClearId=state.ringingId;
+        showConfirm('Clear this task?');
+      }
+      state.ringing=false;
+      state.ringingFor=null;
+      state.ringingId=null;
+      save();
+    }
+    function snooze5(){
+      const addMs=5*60*1000;
+      if(state.ringingId){
+        const it=state.items.find(x => x.id === state.ringingId);
+        if(it){ it.alarmAt = Date.now() + addMs; it.alerted = false; }
+      }
+      stopAlarmUIOnly();
+      state.ringing=false;
+      state.ringingFor=null;
+      state.ringingId=null;
+      hideConfirm();
+      save();
+    }
+    $('#stopAlarm').addEventListener('click', stopAlarm);
+    $('#snooze').addEventListener('click', snooze5);
+
+    // tick checks alarms every second
+    function tick(){
+      const now=new Date();
+      clockEl.textContent = now.toLocaleTimeString([], {
+        hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:true
+      });
+
+      for(const it of state.items){
+        if(it.alarmAt && !it.alerted && !it.done){
+          // ensure alarmAt is numeric
+          const alarmNum = Number(it.alarmAt || 0);
+          if(alarmNum && Date.now() >= alarmNum){
+            it.alerted=true;
+            startAlarm('Task: '+it.text, it.id);
+            save();
+            break;
+          }
+        }
+      }
+    }
+    setInterval(tick, 1000);
+
+    const confirmBar=$('#confirmbar');
+    const confirmText=$('#confirmText');
+    const topConfirm=$('#topconfirm');
+    const topDelete=$('#topDelete');
+    const topCancel=$('#topCancel');
+    let topTimer=null;
+
+    $('#confirmYes').addEventListener('click', ()=>{
+      if(!state.pendingClearId){
+        hideConfirm();
+        return;
+      }
+      showTopConfirm();
+    });
+    $('#confirmNo').addEventListener('click', ()=>{
+      state.pendingClearId=null;
+      hideConfirm();
+      hideTopConfirm();
+    });
+
+    function showConfirm(msg){
+      confirmText.textContent = msg || 'Clear this task?';
+      confirmBar.classList.add('show');
+    }
+    function hideConfirm(){
+      confirmBar.classList.remove('show');
+    }
+    function showTopConfirm(){
+      clearTimeout(topTimer);
+      topConfirm.classList.add('show');
+      topTimer = setTimeout(()=>{
+        state.pendingClearId=null;
+        hideTopConfirm();
+        hideConfirm();
+      }, 5000);
+    }
+    function hideTopConfirm(){
+      topConfirm.classList.remove('show');
+      clearTimeout(topTimer);
+      topTimer=null;
+    }
+
+    topDelete.addEventListener('click', ()=>{
+      if(state.pendingClearId){
+        const id = state.pendingClearId;
+        const node = document.querySelector(`.item[data-id="${id}"]`);
+        const item = state.items.find(x=>x.id===id);
+        smoothDelete(item, node);
+        state.pendingClearId=null;
+      }
+      hideTopConfirm();
+      hideConfirm();
+    });
+    topCancel.addEventListener('click', ()=>{
+      state.pendingClearId=null;
+      hideTopConfirm();
+      hideConfirm();
+    });
+
+    const toastEl=$('#toast');
+    let toastTimer=null;
+    function showToast(msg){
+      toastEl.textContent = msg;
+      toastEl.style.display='block';
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=> toastEl.style.display='none', 1800);
+    }
+
+    function parseTimeFlexible(input, apDefault='AM'){
+      if(!input) return null;
+      let s=String(input).trim().toUpperCase();
+      let ap=(s.includes('PM')?'PM':(s.includes('AM')?'AM':apDefault||'AM'));
+      s=s.replace(/[^0-9:]/g,'');
+      if(!s) return null;
+
+      if(/^\d{1,2}$/.test(s)) s=s+':00';
+      else if(/^\d{3,4}$/.test(s)){
+        const hh=s.length===3?s.slice(0,1):s.slice(0,2);
+        const mm=s.length===3?s.slice(1):s.slice(2);
+        s=`${hh}:${mm}`;
+      }
+
+      const m=s.match(/^(\d{1,2}):(\d{1,2})$/);
+      if(!m) return null;
+
+      let hh=parseInt(m[1],10),
+          mm=parseInt(m[2],10);
+
+      if(isNaN(hh)||isNaN(mm)||hh<0||hh>23||mm<0||mm>59) return null;
+
+      if(hh===0){ hh=12; ap='AM'; }
+      else if(hh===12){ ap='PM'; }
+      else if(hh>12){ ap='PM'; hh=hh-12; }
+      else ap=(ap||'AM');
+
+      const t12=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+      return { t12, ap };
+    }
+    function to24(hh12, ampm){
+      let h=hh12%12;
+      if((ampm||'AM').toUpperCase()==='PM') h+=12;
+      return h;
+    }
+    function dateFromDateAndTime12(dateStr, time12, ampm){
+      const [hh,mm]=time12.split(':').map(Number);
+      const h24=to24(hh, ampm);
+      return makeLocalDate(dateStr, h24, mm, 0, 0);
+    }
+    function toDisplay12(time12, ampm){
+      const [hh, mm]=time12.split(':');
+      const ap=(ampm||'AM').toUpperCase();
+      return `${hh}:${mm} ${ap}`;
+    }
+    function smartTimeInput(el){
+      el.addEventListener('input', ()=>{
+        let v=el.value.replace(/[^\d]/g,'');
+        if(v.length>=3) el.value=`${v.slice(0,2)}:${v.slice(2,4)}`;
+        else el.value=v;
+      });
+      el.addEventListener('blur', ()=>{
+        const parsed=parseTimeFlexible(el.value, ($('#ampm').value || 'AM'));
+        el.value=parsed ? parsed.t12 : '';
+        if(parsed){ $('#ampm').value = parsed.ap; }
+      });
+    }
+    smartTimeInput($('#time'));
+
+    window.addEventListener('keydown', (e)=>{
+      if(e.key==='Escape'){
+        if($('#alarmbar').classList.contains('show')) stopAlarm();
+        hideTopConfirm();
+        hideConfirm();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', ()=>{
+      $$('.filter button[data-filter]').forEach(b=>{
+        b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter));
+      });
+    });
+
+    function tickClock(){
+      clockEl.textContent = new Date().toLocaleTimeString([], {
+        hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:true
+      });
+    }
+    setInterval(tickClock, 1000);
+    tickClock();
+    initTheme();
+    load();
+
+    // Expose for voice layer and debugging
+    window.state=state;
+    window.render=render;
+    window.save=save;
+    window.uid=uid;
+    window.parseTimeFlexible=parseTimeFlexible;
+    window.dateFromDateAndTime12=dateFromDateAndTime12;
+    window.todayStr=todayStr;
+    window.smoothDeleteById=smoothDeleteById;
+  </script>
+
+  <!-- Voice layer kept as-is (not modified) -->
+  <script>
+  (function(){
+    const WebkitSR = window.webkitSpeechRecognition || window.SpeechRecognition;
+    const SR = WebkitSR || window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const micBtn = document.getElementById('mic');
+    const toastEl = document.getElementById('toast');
+    const ua = navigator.userAgent || '';
+
+    const toast = (m)=>{ if(!toastEl) return; toastEl.textContent=m; toastEl.style.display='block'; setTimeout(()=> toastEl.style.display='none',1500); };
+
+    function speakJ(text){
+      try{
+        const u=new SpeechSynthesisUtterance(text||'');
+        const voices=speechSynthesis.getVoices();
+        const prefer = voices.find(v=>/en-GB/i.test(v.lang))
+          || voices.find(v=>/en-IN/i.test(v.lang))
+          || voices[0];
+        if(prefer) u.voice=prefer;
+        u.lang=(prefer&&prefer.lang)||'en-GB';
+        u.rate=1.02; u.pitch=0.98; u.volume=1;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
+      }catch(e){}
+    }
+
+    async function ensureMic(){
+      try{
+        await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation:false,
+            noiseSuppression:false,
+            autoGainControl:false
+          }
+        });
+        return true;
+      }catch(e){
+        toast('Please allow microphone');
+        return false;
+      }
+    }
+
+    function makeRecog(lang){
+      if(!SR) return null;
+      const r = new SR();
+      r.lang = lang;
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      return r;
+    }
+
+    let busy=false, recog=null, silenceTimer=null, hardCapTimer=null, transcript='';
+    const SILENCE_MS = 1200;
+    const HARD_CAP_MS = 7000;
+
+    function clearTimers(){
+      if(silenceTimer){ clearTimeout(silenceTimer); silenceTimer=null; }
+      if(hardCapTimer){ clearTimeout(hardCapTimer); hardCapTimer=null; }
+    }
+
+    function scheduleSilenceStop(){
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(stopListening, SILENCE_MS);
+    }
+
+    function stopListening(){
+      clearTimers();
+      try{ recog && recog.stop && recog.stop(); }catch(_){}
+      try{ recog && recog.abort && recog.abort(); }catch(_){}
+      micBtn?.classList.remove('listening');
+      busy=false;
+
+      const text = (transcript||'').trim();
+      if(text){ handleCommand(text.toLowerCase()); }
+      else speakJ("Pardon, I didn't catch that.");
+
+      transcript = '';
+    }
+
+    async function startDualPass(){
+      if(busy) return;
+      if(!(await ensureMic())) return;
+
+      speechSynthesis.cancel();
+
+      busy=true;
+      transcript='';
+      micBtn?.classList.add('listening');
+
+      let r1 = makeRecog('en-IN') || makeRecog('en-US');
+      if(!r1){
+        busy=false;
+        micBtn?.classList.remove('listening');
+        toast('Voice recognition not supported');
+        return;
+      }
+
+      const startHardCap = ()=>{ hardCapTimer = setTimeout(stopListening, HARD_CAP_MS); };
+
+      r1.onstart = ()=>{ scheduleSilenceStop(); startHardCap(); };
+      r1.onsoundstart = ()=> scheduleSilenceStop();
+      r1.onaudiostart = ()=> scheduleSilenceStop();
+
+      r1.onresult = (ev)=>{
+        for(let i=ev.resultIndex;i<ev.results.length;i++){
+          const res=ev.results[i];
+          const piece = res[0]?.transcript || '';
+          if(piece){
+            transcript = piece;
+            scheduleSilenceStop();
+          }
+          if(res.isFinal){
+            stopListening();
+            return;
+          }
+        }
+      };
+      r1.onerror = ()=>{ };
+      r1.onend = ()=>{
+        if(transcript) return;
+
+        let r2 = makeRecog('hi-IN');
+        if(!r2){
+          stopListening();
+          return;
+        }
+
+        recog = r2;
+        clearTimers();
+
+        r2.onstart = ()=>{ scheduleSilenceStop(); startHardCap(); };
+        r2.onsoundstart = ()=> scheduleSilenceStop();
+        r2.onaudiostart = ()=> scheduleSilenceStop();
+
+        r2.onresult = (ev)=>{
+          for(let i=ev.resultIndex;i<ev.results.length;i++){
+            const res=ev.results[i];
+            const piece = res[0]?.transcript || '';
+            if(piece){
+              transcript = piece;
+              scheduleSilenceStop();
+            }
+            if(res.isFinal){
+              stopListening();
+              return;
+            }
+          }
+        };
+        r2.onerror = ()=> stopListening();
+        r2.onend = ()=>{ if(!transcript) stopListening(); };
+
+        try{ r2.start(); }catch(_){ stopListening(); }
+      };
+
+      recog = r1;
+      try{ r1.start(); }catch(_){
+        busy=false;
+        micBtn?.classList.remove('listening');
+      }
+    }
+
+    micBtn?.addEventListener('click', ()=>{
+      speakJ('Listening...');
+      setTimeout(startDualPass, 320);
+    });
+
+    document.addEventListener('visibilitychange', ()=>{
+      if(document.hidden && busy){
+        stopListening();
+      }
+    });
+
+    function ordinalFromText(t){
+      if(/\b(first|1st|pehla|pehli)\b/.test(t)) return 1;
+      if(/\b(second|2nd|dusra|doosra)\b/.test(t)) return 2;
+      if(/\b(third|3rd|teesra|tisra)\b/.test(t)) return 3;
+      const m=t.match(/\b(\d+)\b/);
+      return m?parseInt(m[1],10):1;
+    }
+    function filteredForVoice(){
+      let items=[...(window.state?.items||[])];
+      const f=window.state?.filter||'all';
+      const q=(window.state?.query||'').toLowerCase();
+      if(f==='active') items=items.filter(i=>!i.done);
+      if(f==='completed') items=items.filter(i=>i.done);
+      if(q) items=items.filter(i=>(i.text||'').toLowerCase().includes(q));
+      return items;
+    }
+    function parseTimeFromSpeech(t){
+      const m = t.match(/(\d{1,2}[:\.]\d{2})\s*(am|pm)?/i)
+              || t.match(/\b(\d{1,2})\s*(am|pm)\b/i)
+              || t.match(/\b(\d{1,2})\b/);
+      if(!m) return null;
+
+      const raw = (m[1] && (m[1].includes(':')||m[1].includes('.')))
+        ? m[1].replace('.',':')
+        : m[1];
+
+      const ap  = (m[2]||'').toUpperCase()
+        || (/\bpm\b/i.test(t)?'PM'
+        : (/\bam\b/i.test(t)?'AM':undefined));
+
+      const p = window.parseTimeFlexible(raw, ap||'AM');
+      if(!p) return null;
+
+      return { t12:p.t12, ap:p.ap };
+    }
+    function dateShiftStr(days){
+      const d=new Date();
+      d.setDate(d.getDate()+days);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function handleCommand(raw){
+      const t=(raw||'').toLowerCase().trim();
+      const isAdd    = /\b(add|create|new|jodo|jodho|jod|banao|banaao|likho)\b/.test(t);
+      const isDelete = /\b(delete|remove|clear|mit[aā]o|hatao)\b/.test(t);
+      const isDone   = /\b(complete|done|finish|mark|poora|pūra|khatam)\b/.test(t);
+      const isSearch = /\b(search|find|dhundo|dhoondo|tal[aā]sh)\b/.test(t);
+      const isShow   = /\b(show|display|filter|dikhao|dikh[aā]o)\b/.test(t);
+      const isRemind = /\b(remind|alarm|yaad|yaad dila[oō])\b/.test(t);
+
+      if(isAdd)   return cmdAdd(t);
+      if(isDelete) return cmdDelete(t);
+      if(isDone)   return cmdComplete(t);
+      if(isSearch) return cmdSearch(t);
+      if(isShow)   return cmdShow(t);
+      if(isRemind) return cmdRemind(t);
+
+      speakJ("Sorry, I didn't understand.");
+    }
+
+    function cmdShow(t){
+      if(/\b(active|pending|sakriya|बाकी)\b/.test(t)) window.state.filter='active';
+      else if(/\b(completed|done|pura|khatam|khatham|poora)\b/.test(t)) window.state.filter='completed';
+      else window.state.filter='all';
+      window.state.showList=true;
+      window.render();
+      window.save?.();
+      speakJ('Displaying.');
+    }
+    function cmdSearch(t){
+      const q = t.replace(/.*?\b(search|find|dhundo|dhoondo|tal[aā]sh)\b/,'').trim();
+      const qEl=document.getElementById('q');
+      if(qEl) qEl.value=q;
+      window.state.query=q;
+      window.state.showList=true;
+      window.render();
+      window.save?.();
+      speakJ('Searching.');
+    }
+    function cmdComplete(t){
+      const idx=ordinalFromText(t);
+      const items=filteredForVoice();
+      if(items[idx-1]){
+        items[idx-1].done=true;
+        window.render();
+        window.save?.();
+        speakJ('Marked complete.');
+      }
+      else speakJ('I could not locate that item.');
+    }
+    function cmdDelete(t){
+      const idx=ordinalFromText(t);
+      const items=filteredForVoice();
+      if(items[idx-1]){
+        const id=items[idx-1].id;
+        if(typeof window.smoothDeleteById==='function') window.smoothDeleteById(id);
+        else {
+          window.state.items=(window.state.items||[]).filter(x=>x.id!==id);
+          window.render();
+          window.save?.();
+        }
+        speakJ('Deleted.');
+      }
+      else speakJ('Nothing to delete at that position.');
+    }
+    function cmdAdd(t){
+      const isTomorrow=/\b(tomorrow|kal)\b/.test(t),
+            isToday=/\b(today|aaj|aaj hi)\b/.test(t);
+      const time=parseTimeFromSpeech(t);
+
+      let due=null;
+      if(time){
+        due=isTomorrow?dateShiftStr(1):window.todayStr();
+      }
+
+      let text=t.replace(/^(jarvis\s+)?(add|create|new|jodo|jodho|jod|banao|banaao|likho)\b\s*/,'')
+                .replace(/\b(today|tomorrow|aaj|kal|at|on|am|pm)\b/gi,'')
+                .trim();
+
+      if(!text){
+        speakJ('What should I add?');
+        return;
+      }
+
+      let alarmAt=null, time12=null, ap='AM';
+      if(time){
+        time12=time.t12;
+        ap=time.ap;
+        const at=window.dateFromDateAndTime12(due, time12, ap);
+        if(!isNaN(at.getTime())) alarmAt=at.getTime();
+      }
+
+      (window.state.items||(window.state.items=[])).push({
+        id: (window.uid?window.uid():Math.random().toString(36).slice(2)),
+        text, done:false, created: Date.now(), due, time12, ampm: ap, alarmAt, alerted:false
+      });
+
+      window.render();
+      window.save?.();
+      speakJ('Added.');
+    }
+    function cmdRemind(t){
+      const time=parseTimeFromSpeech(t);
+      if(!time){
+        speakJ('Please specify a time.');
+        return;
+      }
+      const due=/\b(tomorrow|kal)\b/.test(t) ? dateShiftStr(1) : window.todayStr();
+      const at=window.dateFromDateAndTime12(due, time.t12, time.ap);
+
+      (window.state.items||(window.state.items=[])).push({
+        id:(window.uid?window.uid():Math.random().toString(36).slice(2)),
+        text:'Reminder', done:false, created: Date.now(),
+        due, time12: time.t12, ampm: time.ap, alarmAt: at.getTime(), alerted:false
+      });
+
+      window.render();
+      window.save?.();
+      speakJ('Reminder scheduled.');
+    }
+
+    window.__voice = { start: startDualPass };
+  })();
+  </script>
+</body>
+</html>
